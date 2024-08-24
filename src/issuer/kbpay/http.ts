@@ -30,8 +30,11 @@ export default class KBPayRestAPI extends Base {
         const initTimeMatch = response.match(pattern) as RegExpMatchArray;
         const decInitTimeMatch = response.match(pattern2) as RegExpMatchArray;
 
-        const initTime = initTimeMatch ? initTimeMatch[1].trim() : null;
-        const decInitTime = decInitTimeMatch ? decInitTimeMatch[1].trim() : null;
+        if (initTimeMatch.length < 1 || decInitTimeMatch.length < 1) {
+          throw new Error('Failed to get initTime');
+        }
+        const initTime = initTimeMatch[1]?.trim();
+        const decInitTime = decInitTimeMatch[1]?.trim();
         return {initTime, decInitTime} as any;
     }
 
