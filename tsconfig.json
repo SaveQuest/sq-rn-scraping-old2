@@ -2,7 +2,8 @@
   "compilerOptions": {
     "rootDir": ".",
     "paths": {
-      "sq-rn-scraping": ["./src/index"]
+      "sq-rn-scraping": ["./src/index"],
+      "@/*": ["./src/*"],
     },
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,
@@ -24,6 +25,6 @@
     "skipLibCheck": true,
     "strict": true,
     "target": "ESNext",
-    "verbatimModuleSyntax": true
+    "verbatimModuleSyntax": false,
   }
 }
