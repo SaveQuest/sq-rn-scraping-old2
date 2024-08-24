@@ -3,7 +3,7 @@
     "rootDir": ".",
     "paths": {
       "sq-rn-scraping": ["./src/index"],
-      "@/*": ["./src/*"],
+      "@sq-rn-scraping/*": ["./src/*"],
     },
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,

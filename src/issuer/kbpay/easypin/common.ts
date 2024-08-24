@@ -1,8 +1,7 @@
 import * as crypto from 'crypto';
 import {ec as EC} from 'elliptic';
-import {createHash, createCipheriv, randomBytes, publicEncrypt, createPublicKey} from "crypto";
+import {createHash, randomBytes, publicEncrypt, createPublicKey} from "crypto";
 import { Buffer } from 'buffer';
-import { NativeModules, Platform } from 'react-native'
 import Aes from 'react-native-aes-crypto'
 
 const PIN_INTERVAL = 5;
@@ -45,9 +44,12 @@ function derivePinKey(randData: Buffer): Buffer {
     const COUNT = 1;
 
     let t = randData[(2 * COUNT + 1) % randData.length];
+    // @ts-ignore
     t += randData[(3 * COUNT + 1) % randData.length];
+    // @ts-ignore
     t += 1;
 
+    // @ts-ignore
     for (let i = 0; i < t; i++) {
         randData = createHash('sha256').update(randData).digest();
     }
