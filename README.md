@@ -1,8 +1,4 @@
 # sq-rn-scraping
-<<<<<<< HEAD
-React Native Library for SaveQuest
-=======
-
 React Native Library for SaveQuest
 
 ## Installation
@@ -34,4 +30,3 @@ MIT
 ---
 
 Made with [create-react-native-library](https://github.com/callstack/react-native-builder-bob)
->>>>>>> ca15aa4 (chore: initial commit)

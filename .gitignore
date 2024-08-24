@@ -1,4 +1,4 @@
-<<<<<<< HEAD
+
 # Logs
 logs
 *.log
@@ -212,4 +212,3 @@ lib/
 # React Native Codegen
 ios/generated
 android/generated
->>>>>>> ca15aa4 (chore: initial commit)
