@@ -2,7 +2,7 @@
   "name": "sq-rn-scraping",
   "version": "0.1.0",
   "description": "React Native Library for SaveQuest",
-  "source": "./src/index.tsx",
+  "source": "./src/index.ts",
   "main": "./lib/commonjs/index.js",
   "module": "./lib/module/index.js",
   "exports": {
