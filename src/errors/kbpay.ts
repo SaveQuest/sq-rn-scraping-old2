@@ -1,4 +1,4 @@
-import makeSQScrapingError from "@/errors/base";
+import makeSQScrapingError from "./base";
 
 export const EasyPinSendSMSCodeError = makeSQScrapingError("kbpay", Error)
 export const EasyPinVerifySMSCodeError = makeSQScrapingError("kbpay", Error)

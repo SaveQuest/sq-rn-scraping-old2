@@ -1,17 +1,16 @@
 import {AxiosInstance} from "axios";
-import { randomBytes } from 'crypto';
-import {EasyPinRegisterSMSVerify} from "@/issuer/kbpay/easypin/EasyPinSMSVerify";
+import {EasyPinRegisterSMSVerify} from "./EasyPinSMSVerify";
 import {
     PIN_INTERVAL,
     obfuscatePin, deriveEccKey, eccSignData, derivePinKey, encryptPin, getEncSeed
-} from "@/issuer/kbpay/easypin/common";
+} from "./common";
 
-import {SMSVerifyRequestForm, vestPin} from "@/issuer/kbpay/easypin/interfaces";
-import { EasyPinWebNicknameNotFound } from "@/errors/kbpay";
+import {vestPin} from "./interfaces";
+import { EasyPinWebNicknameNotFound } from "../../../errors/kbpay"
 
 function generateFingerPrint(): string {
     const randomBytes = new Uint8Array(32);
-    crypto.getRandomValues(randomBytes);
+    for(let i = 0; i < 32; i++) randomBytes[i] = Math.random() * 0xFF | 0;
     return Buffer.from(randomBytes).toString('base64');
 }
 
@@ -79,7 +78,8 @@ export class KBPayEasyPin {
     async useVestPin(
         pinCode: string, requiredAuthData: vestPin.requiredAuthData
     ): Promise<vestPin.vestPinData> {
-        const { rid, seed1 } = {
+        // @ts-ignore
+      const { rid, seed1 } = {
             rid: atob(requiredAuthData.authData.rid),
             seed1: atob(requiredAuthData.authData.seed1),
         }
@@ -95,9 +95,9 @@ export class KBPayEasyPin {
             Buffer.from(rid + uncompressedPublicKey + encodedFingerPrint, 'utf-8')
         );
         const eccSignedData = eccSignData(eccKey, signData);
-        const randomBytesBuffer = randomBytes(32);
+        const randomBytesBuffer = Buffer.from(generateFingerPrint());
         const pinKey = derivePinKey(randomBytesBuffer);
-        const cipher = await encryptPin(pinKey, Buffer.from(obfuscatedPinCode));
+        const cipher = encryptPin(pinKey, Buffer.from(obfuscatedPinCode));
         const encodedEncPin = JSON.stringify({
             count: 1,
             cipher: cipher.toString('hex'),

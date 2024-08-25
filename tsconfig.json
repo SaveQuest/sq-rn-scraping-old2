@@ -2,8 +2,8 @@
   "compilerOptions": {
     "rootDir": ".",
     "paths": {
-      "sq-rn-scraping": ["./src/index"],
-      "@sq-rn-scraping/*": ["./src/*"],
+      "sq-rn-scraping/*": ["./src/index"],
+      "@/*":["./src/*"]
     },
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,

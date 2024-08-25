@@ -1,10 +1,10 @@
 import {
     EasyPinSendSMSCodeError,
     EasyPinVerifySMSCodeError
-} from "@/errors/kbpay";
+} from "../../../errors/kbpay";
 import {
     SMSVerifyRequestForm
-} from "@/issuer/kbpay/easypin/interfaces";
+} from "./interfaces";
 import { AxiosInstance } from 'axios';
 import qs from "qs";
 

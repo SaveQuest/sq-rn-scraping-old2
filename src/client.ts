@@ -1,4 +1,4 @@
-import CardIssuerClient from "@/issuer/interfaces";
+import CardIssuerClient from "./issuer/interfaces";
 
 type Constructor<T extends CardIssuerClient> = {
     new (...args: any[]): T;

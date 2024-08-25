@@ -1,5 +1,5 @@
-import Base from "@/http";
-import {httpConfig} from "@/interfaces";
+import Base from "../../http";
+import {httpConfig} from "../../interfaces";
 
 export default class KBPayRestAPI extends Base {
     constructor() {
