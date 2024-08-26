@@ -1,16 +1,17 @@
-import {ec as EC} from 'elliptic';
-import {Buffer} from 'buffer';
+import { ec as EC } from 'elliptic';
+import { Buffer } from 'buffer';
 import QuickCrypto, { install } from 'react-native-quick-crypto';
+
 install();
 
 const PIN_INTERVAL = 5;
-const VESTPIN_PUBKEY = Buffer.from(
-  "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgK" +
-  "CAQEAjhLb3pZrbaT3PVwqoJ9GoExKVEqUVS0IM6f0pg3EfIahAYyIJ4qpQJKaLeG8nUImjvl0EPWtkmcvjpQe" +
-  "42p8Ciyc0SsRarWupurSET9xIk6ohvgA7jiwB0UGOHipyWPPoq6Ou6ShDGo6Bg/iZnRhZuL322ui1pniOWdnB" +
-  "I1z8aKQazNmx9/aykhnWMmNwhRjJeBMsfR+xhB+Q1qtbjHd20/lROvhxEUxmetUkvSFee1SnD2LQLRRm2AJwn" +
-  "sDkOo0IYbhWmz3LZRq8IKl97XszcRPKj4l9CIhfuPyqepeuCW+E9aOgdjUNzaza5OidPae7rF21n79adVFeMK" +
-  "XSHjiVQIDAQAB", 'base64'
+const VESTPIN_PUBKEY = Buffer.from("MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ" +
+  "8AMIIBCgKCAQEAjhLb3pZrbaT3PVwqoJ9GoExKVEqUVS0IM6f0pg3EfIahAYyIJ4qpQJ" +
+  "KaLeG8nUImjvl0EPWtkmcvjpQe42p8Ciyc0SsRarWupurSET9xIk6ohvgA7jiwB0UGOH" +
+  "ipyWPPoq6Ou6ShDGo6Bg/iZnRhZuL322ui1pniOWdnBI1z8aKQazNmx9/aykhnWMmNwh" +
+  "RjJeBMsfR+xhB+Q1qtbjHd20/lROvhxEUxmetUkvSFee1SnD2LQLRRm2AJwnsDkOo0IY" +
+  "bhWmz3LZRq8IKl97XszcRPKj4l9CIhfuPyqepeuCW+E9aOgdjUNzaza5OidPae7rF21n" +
+  "79adVFeMKXSHjiVQIDAQAB"
 );
 
 function obfuscatePin(pin: Uint8Array, interval: number): Uint8Array {
@@ -18,19 +19,24 @@ function obfuscatePin(pin: Uint8Array, interval: number): Uint8Array {
 }
 
 function deriveEccKey(rid: Uint8Array, obfuscatedPin: Uint8Array, seed: Uint8Array): EC.KeyPair {
-  const curve = new EC('p256');
+  const ec = new EC('p256');
   let data = Buffer.concat([obfuscatedPin, seed, rid]);
 
+  // Perform 209 iterations of SHA-256 hashing
   for (let i = 0; i < 209; i++) {
-    data = Buffer.from(QuickCrypto.createHash('sha256').update(data).digest());
+    // @ts-ignore
+    data = QuickCrypto.createHash('sha256').update(data).digest();
   }
 
+  // Convert to a BigInt and set the most significant bit
   let w = BigInt('0x' + data.toString('hex'));
-  w |= BigInt(1) << BigInt(255);
+  w |= BigInt(1) << 255n;
 
-  const keyData = Buffer.from(w.toString(16).padStart(64, '0'), 'hex');
+  // Convert back to a 32-byte array
+  const privateKeyData = Buffer.from(w.toString(16).padStart(64, '0'), 'hex');
 
-  return curve.keyFromPrivate(keyData);
+  // Create the private key using elliptic library
+  return ec.keyFromPrivate(privateKeyData);
 }
 
 function eccSignData(key: EC.KeyPair, data: Uint8Array): string {
@@ -52,9 +58,10 @@ function derivePinKey(randData: Buffer): Buffer {
   return randData;
 }
 
-function encryptPin(key: Buffer, obfPin: Buffer): Buffer {
+function encryptPin(key: Buffer, obfPin: Buffer): Buffer {  // createCipheriv 문제 해결됨
   const iv = Buffer.from("1234567890123456", 'utf-8'); // IV 설정
-  const cipher = QuickCrypto.createCipheriv('aes-128-cbc', key, iv); // QuickCrypto의 createCipheriv 사용
+  // @ts-ignore - createCipheriv 사용을 위해 any 타입으로 설정
+  const cipher = QuickCrypto.createCipheriv('aes-256-cbc' as string, key, iv); // QuickCrypto의 createCipheriv 사용
   const paddedPin = Buffer.concat([obfPin, Buffer.alloc(16 - obfPin.length, '\n')]); // 패딩 처리
 
   let encrypted = cipher.update(paddedPin); // 암호화 실행
@@ -75,9 +82,25 @@ function getEncSeed(seed: Buffer): string {
     QuickCrypto.randomBytes(4),
   ]);
 
-  const publicKey = QuickCrypto.createPublicKey(VESTPIN_PUBKEY);
-  // @ts-ignore
-  const encryptedSeed = QuickCrypto.publicEncrypt(publicKey, seed);
+  // const publicKey = QuickCrypto.createPublicKey({
+  //   key: VESTPIN_PUBKEY,
+  //   format: 'der',
+  //   type: 'spki'
+  // }).export({ type: 'spki', format: 'pem' });
+  const r = QuickCrypto.createPublicKey({
+    key: Buffer.from(
+      "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAjhLb3pZrbaT3PVwqoJ9GoExKVEqUVS0IM6f0pg3EfIahAYyIJ4qpQJKaLeG8nUImjvl0EPWtkmcvjpQe42p8Ciyc0SsRarWupurSET9xIk6ohvgA7jiwB0UGOHipyWPPoq6Ou6ShDGo6Bg/iZnRhZuL322ui1pniOWdnBI1z8aKQazNmx9/aykhnWMmNwhRjJeBMsfR+xhB+Q1qtbjHd20/lROvhxEUxmetUkvSFee1SnD2LQLRRm2AJwnsDkOo0IYbhWmz3LZRq8IKl97XszcRPKj4l9CIhfuPyqepeuCW+E9aOgdjUNzaza5OidPae7rF21n79adVFeMKXSHjiVQIDAQAB", 'base64'
+    ),
+    format: 'der',
+    type:"spki"
+  }).export({
+    format:"pem",
+    type:"spki"
+  })
+
+  const encryptedSeed = QuickCrypto.publicEncrypt({
+    key: r
+  }, seed);
   return encryptedSeed.toString('hex');
 }
 

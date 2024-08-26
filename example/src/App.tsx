@@ -22,7 +22,7 @@ export default function App() {
   }, []);
 
   async function sendSMS() {
-    await easypin.smsVerify.request(
+    await easypin?.smsVerify.request(
       {
         name: "한유찬",
         telecom: Telecom.KT,
@@ -55,7 +55,8 @@ export default function App() {
       {text === "2. 인증 완료" && <>
         <TextInput value={code} onChangeText={setCode} style={styles.input}/>
         <Button title={"간편인증 코드 등록"} onPress={ async () => {
-          await easypin?.register(code)
+          const response = await easypin?.register("918325")
+          console.log(response)
           setText("3. 등록 완료")
           ToastAndroid.show("3. 등록 완료", ToastAndroid.SHORT)
         }} />

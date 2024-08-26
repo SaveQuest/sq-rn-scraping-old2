@@ -78,10 +78,9 @@ export class KBPayEasyPin {
     async useVestPin(
         pinCode: string, requiredAuthData: vestPin.requiredAuthData
     ): Promise<vestPin.vestPinData> {
-        // @ts-ignore
       const { rid, seed1 } = {
-            rid: atob(requiredAuthData.authData.rid),
-            seed1: atob(requiredAuthData.authData.seed1),
+            rid: atob(<string>requiredAuthData.authData?.rid),
+            seed1: atob(<string>requiredAuthData.authData?.seed1),
         }
         const ridBytes = Uint8Array.from(Buffer.from(rid, 'utf-8'));
         const seed1Bytes = Uint8Array.from(Buffer.from(seed1, 'utf-8'));
@@ -105,8 +104,8 @@ export class KBPayEasyPin {
         }).replaceAll(/\s+/g, '');
 
         return {
-            signedData: atob(eccSignedData),
-            publicKey: atob(uncompressedPublicKey),
+            signedData: btoa(eccSignedData),
+            publicKey: btoa(uncompressedPublicKey),
             encPin: Buffer.from(encodedEncPin, 'utf-8').toString('hex'),
             encSeed: getEncSeed(randomBytesBuffer),
         }
@@ -139,6 +138,12 @@ export class KBPayEasyPin {
                     mainCC: 'b',
                 }
         })
+      if (response.data.errorcode == "9999") {
+            const errorMessage = response.data.errormessage;
+            if (errorMessage.startsWith("연속된 3자리/동일숫자 연속 3개")) {
+              throw new EasyPinWebNicknameNotFound(errorMessage);
+            }
+      }
         return response.data;
     }
 }
