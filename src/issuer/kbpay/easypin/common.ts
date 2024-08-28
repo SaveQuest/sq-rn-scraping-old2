@@ -5,14 +5,13 @@ import QuickCrypto, { install } from 'react-native-quick-crypto';
 install();
 
 const PIN_INTERVAL = 5;
-const VESTPIN_PUBKEY = Buffer.from("MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ" +
+const VESTPIN_PUBKEY = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ" +
   "8AMIIBCgKCAQEAjhLb3pZrbaT3PVwqoJ9GoExKVEqUVS0IM6f0pg3EfIahAYyIJ4qpQJ" +
   "KaLeG8nUImjvl0EPWtkmcvjpQe42p8Ciyc0SsRarWupurSET9xIk6ohvgA7jiwB0UGOH" +
   "ipyWPPoq6Ou6ShDGo6Bg/iZnRhZuL322ui1pniOWdnBI1z8aKQazNmx9/aykhnWMmNwh" +
   "RjJeBMsfR+xhB+Q1qtbjHd20/lROvhxEUxmetUkvSFee1SnD2LQLRRm2AJwnsDkOo0IY" +
   "bhWmz3LZRq8IKl97XszcRPKj4l9CIhfuPyqepeuCW+E9aOgdjUNzaza5OidPae7rF21n" +
-  "79adVFeMKXSHjiVQIDAQAB"
-);
+  "79adVFeMKXSHjiVQIDAQAB";
 
 function obfuscatePin(pin: Uint8Array, interval: number): Uint8Array {
   return new Uint8Array(pin.map(ch => ch + interval));
@@ -41,8 +40,8 @@ function deriveEccKey(rid: Uint8Array, obfuscatedPin: Uint8Array, seed: Uint8Arr
 
 function eccSignData(key: EC.KeyPair, data: Uint8Array): string {
   const msgHash = QuickCrypto.createHash('sha256').update(Buffer.from(data)).digest();
-  const signature = key.sign(msgHash, { canonical: true });
-  return signature.toDER('hex');
+  const signature = key.sign(msgHash);
+  return Buffer.from(signature.toDER('hex'), "hex").toString("base64");
 }
 
 function derivePinKey(randData: Buffer): Buffer {
@@ -67,7 +66,7 @@ function encryptPin(key: Buffer, obfPin: Buffer): Buffer {  // createCipheriv �
   let encrypted = cipher.update(paddedPin); // 암호화 실행
   encrypted = Buffer.concat([encrypted, cipher.final()]); // 최종 데이터 결합
 
-  return encrypted; // 암호화된 데이터를 반환
+  return Buffer.from(encrypted.subarray(0, 16)); // 암호화된 데이터를 반환
 }
 
 function getEncSeed(seed: Buffer): string {
@@ -81,25 +80,9 @@ function getEncSeed(seed: Buffer): string {
     seed.subarray(24, 32),
     QuickCrypto.randomBytes(4),
   ]);
-
-  // const publicKey = QuickCrypto.createPublicKey({
-  //   key: VESTPIN_PUBKEY,
-  //   format: 'der',
-  //   type: 'spki'
-  // }).export({ type: 'spki', format: 'pem' });
-  const r = QuickCrypto.createPublicKey({
-    key: Buffer.from(
-      "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAjhLb3pZrbaT3PVwqoJ9GoExKVEqUVS0IM6f0pg3EfIahAYyIJ4qpQJKaLeG8nUImjvl0EPWtkmcvjpQe42p8Ciyc0SsRarWupurSET9xIk6ohvgA7jiwB0UGOHipyWPPoq6Ou6ShDGo6Bg/iZnRhZuL322ui1pniOWdnBI1z8aKQazNmx9/aykhnWMmNwhRjJeBMsfR+xhB+Q1qtbjHd20/lROvhxEUxmetUkvSFee1SnD2LQLRRm2AJwnsDkOo0IYbhWmz3LZRq8IKl97XszcRPKj4l9CIhfuPyqepeuCW+E9aOgdjUNzaza5OidPae7rF21n79adVFeMKXSHjiVQIDAQAB", 'base64'
-    ),
-    format: 'der',
-    type:"spki"
-  }).export({
-    format:"pem",
-    type:"spki"
-  })
-
   const encryptedSeed = QuickCrypto.publicEncrypt({
-    key: r
+    padding: QuickCrypto.constants.RSA_PKCS1_PADDING,
+    key: `-----BEGIN PUBLIC KEY-----\n${VESTPIN_PUBKEY}\n-----END PUBLIC KEY-----`
   }, seed);
   return encryptedSeed.toString('hex');
 }

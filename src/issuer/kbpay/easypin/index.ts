@@ -7,11 +7,18 @@ import {
 
 import {vestPin} from "./interfaces";
 import { EasyPinWebNicknameNotFound } from "../../../errors/kbpay"
+import qs from "qs";
 
 function generateFingerPrint(): string {
     const randomBytes = new Uint8Array(32);
     for(let i = 0; i < 32; i++) randomBytes[i] = Math.random() * 0xFF | 0;
     return Buffer.from(randomBytes).toString('base64');
+}
+
+function generateRandomSeed(): Buffer {
+    const randomBytes = new Uint8Array(32);
+    for(let i = 0; i < 32; i++) randomBytes[i] = Math.random() * 0xFF | 0;
+    return Buffer.from(randomBytes)
 }
 
 export class KBPayEasyPin {
@@ -78,23 +85,19 @@ export class KBPayEasyPin {
     async useVestPin(
         pinCode: string, requiredAuthData: vestPin.requiredAuthData
     ): Promise<vestPin.vestPinData> {
-      const { rid, seed1 } = {
-            rid: atob(<string>requiredAuthData.authData?.rid),
-            seed1: atob(<string>requiredAuthData.authData?.seed1),
-        }
-        const ridBytes = Uint8Array.from(Buffer.from(rid, 'utf-8'));
-        const seed1Bytes = Uint8Array.from(Buffer.from(seed1, 'utf-8'));
-
+        const ridBytes = Uint8Array.from(Buffer.from(requiredAuthData.authData?.rid!, 'base64'));
+        const seed1Bytes = Uint8Array.from(Buffer.from(requiredAuthData.authData?.seed1!, 'base64'));
+        
         const obfuscatedPinCode = obfuscatePin(new TextEncoder().encode(pinCode), PIN_INTERVAL);
         const eccKey = deriveEccKey(ridBytes, obfuscatedPinCode, seed1Bytes);
 
-        const compressedPublicKey = eccKey.getPublic(true, 'hex');
-        const encodedFingerPrint = Buffer.from(this.vestPinFingerPrint).toString('base64');
+        const publicKey = Buffer.from(eccKey.getPublic('hex'), "hex");
+        const encodedFingerPrint = Buffer.from(this.vestPinFingerPrint, "base64");
         const signData = Uint8Array.from(
-            Buffer.from(rid + compressedPublicKey + encodedFingerPrint, 'utf-8')
+            Buffer.concat([ridBytes, publicKey, encodedFingerPrint])
         );
         const eccSignedData = eccSignData(eccKey, signData);
-        const randomBytesBuffer = Buffer.from(generateFingerPrint());
+        const randomBytesBuffer = generateRandomSeed();
         const pinKey = derivePinKey(randomBytesBuffer);
         const cipher = encryptPin(pinKey, Buffer.from(obfuscatedPinCode));
         const encodedEncPin = JSON.stringify({
@@ -104,8 +107,8 @@ export class KBPayEasyPin {
         }).replaceAll(/\s+/g, '');
 
         return {
-            signedData: btoa(eccSignedData),
-            publicKey: btoa(compressedPublicKey),
+            signedData: eccSignedData,
+            publicKey: publicKey.toString("base64"),
             encPin: Buffer.from(encodedEncPin, 'utf-8').toString('hex'),
             encSeed: getEncSeed(randomBytesBuffer),
         }
@@ -121,7 +124,7 @@ export class KBPayEasyPin {
 
         const response = await this.client.post(
             "/CMN/API/MOBMCXOHMLGC0032",
-            {
+            qs.stringify({
                 signedData: vestPinData.signedData,
                 pub1: vestPinData.publicKey,
                 token: authData.token,
@@ -130,7 +133,7 @@ export class KBPayEasyPin {
                 hrid: authData.hrid,
                 encPin: vestPinData.encPin,
                 encSeed: vestPinData.encSeed,
-            }, {
+            }), {
                 params: {
                     isAjax: 'Y',
                     isNoFrame: 'Y',
