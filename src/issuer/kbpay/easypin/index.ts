@@ -88,10 +88,10 @@ export class KBPayEasyPin {
         const obfuscatedPinCode = obfuscatePin(new TextEncoder().encode(pinCode), PIN_INTERVAL);
         const eccKey = deriveEccKey(ridBytes, obfuscatedPinCode, seed1Bytes);
 
-        const uncompressedPublicKey = eccKey.getPublic(false, 'hex');
+        const compressedPublicKey = eccKey.getPublic(true, 'hex');
         const encodedFingerPrint = Buffer.from(this.vestPinFingerPrint).toString('base64');
         const signData = Uint8Array.from(
-            Buffer.from(rid + uncompressedPublicKey + encodedFingerPrint, 'utf-8')
+            Buffer.from(rid + compressedPublicKey + encodedFingerPrint, 'utf-8')
         );
         const eccSignedData = eccSignData(eccKey, signData);
         const randomBytesBuffer = Buffer.from(generateFingerPrint());
@@ -105,7 +105,7 @@ export class KBPayEasyPin {
 
         return {
             signedData: btoa(eccSignedData),
-            publicKey: btoa(uncompressedPublicKey),
+            publicKey: btoa(compressedPublicKey),
             encPin: Buffer.from(encodedEncPin, 'utf-8').toString('hex'),
             encSeed: getEncSeed(randomBytesBuffer),
         }
